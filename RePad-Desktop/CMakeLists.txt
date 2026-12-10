@@ -58,6 +58,10 @@ endif()
 
 target_link_libraries(RePadDesktop PRIVATE Qt6::Widgets Qt6::Network)
 
+if(WIN32)
+    target_link_libraries(RePadDesktop PRIVATE bcrypt crypt32 ws2_32)
+endif()
+
 if(WIN32 AND MINGW)
     target_link_options(RePadDesktop PRIVATE
         -static-libgcc
