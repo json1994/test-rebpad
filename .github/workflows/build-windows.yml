@@ -1,0 +1,202 @@
+name: Build RePad Desktop (Windows x64)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_label:
+        description: 'Build label (e.g. v0.1.0)'
+        required: false
+        default: 'v0.1.0'
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: '3.13'
+
+jobs:
+  build-windows-x64:
+    name: Windows x64 Portable Package
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - name: Checkout RePad repository
+        uses: actions/checkout@v4
+
+      - name: Clone upstream Sunshine (locked tag) and apply RePad patches
+        shell: bash
+        run: |
+          set -euo pipefail
+          UPSTREAM_REF="$(tr -d '\r\n' < RePad-Host-Patches/UPSTREAM_REF)"
+          echo "Cloning SunshineStream/Sunshine @ ${UPSTREAM_REF}"
+          git clone --depth 1 --branch "${UPSTREAM_REF}" --recurse-submodules --shallow-submodules \
+            https://github.com/SunshineStream/Sunshine.git RePad-Host
+
+          cp -R RePad-Host-Patches/files/. RePad-Host/
+          git -C RePad-Host apply --whitespace=nowarn ../RePad-Host-Patches/repad-host.patch
+          git -C RePad-Host status -s
+
+      - name: Setup MSYS2 (ucrt64)
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: ucrt64
+          update: true
+          install: >-
+            git
+            unzip
+            zip
+            mingw-w64-ucrt-x86_64-boost
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-cppwinrt
+            mingw-w64-ucrt-x86_64-curl-winssl
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-miniupnpc
+            mingw-w64-ucrt-x86_64-MinHook
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-nlohmann-json
+            mingw-w64-ucrt-x86_64-onevpl
+            mingw-w64-ucrt-x86_64-openssl
+            mingw-w64-ucrt-x86_64-opus
+            mingw-w64-ucrt-x86_64-qt6-static
+            mingw-w64-ucrt-x86_64-toolchain
+
+      - name: Setup NodeJS (for Sunshine Web UI assets)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+
+      - name: Record NodeJS Path
+        shell: pwsh
+        run: |
+          $NODEJS_BINARY_PATH = (Get-Command node).Source
+          $NODEJS_PATH = Split-Path -Path "$NODEJS_BINARY_PATH" -Parent
+          echo "NODEJS_PATH=$NODEJS_PATH" >> $env:GITHUB_ENV
+
+      - name: Setup Python
+        id: setup-python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Sync Sunshine Python tools
+        working-directory: RePad-Host
+        env:
+          MSYS2_PATH_TYPE: inherit
+          UV_PYTHON: ${{ steps.setup-python.outputs.python-path }}
+        run: |
+          uv sync --locked --no-python-downloads --no-install-project || true
+
+      - name: Build RePad-Host (Sunshine + CH9329F + Preset PIN)
+        working-directory: RePad-Host
+        env:
+          BUILD_VERSION: ${{ inputs.release_label || 'v0.1.0' }}
+        run: |
+          set -euo pipefail
+          NODEJS_UNIX="$(cygpath "$NODEJS_PATH")"
+          export PATH="$PATH:$NODEJS_UNIX"
+
+          cmake \
+            -B build \
+            -G Ninja \
+            -S . \
+            -DBUILD_WERROR=OFF \
+            -DBUILD_TESTS=OFF \
+            -DBUILD_DOCS=OFF \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DSUNSHINE_ASSETS_DIR=assets \
+            -DSUNSHINE_PUBLISHER_NAME="RePad" \
+            -DSUNSHINE_PUBLISHER_WEBSITE="https://github.com" \
+            -DSUNSHINE_PUBLISHER_ISSUE_URL="https://github.com"
+
+          ninja -C build
+          (cd build && cpack -G ZIP)
+
+      - name: Build RePad-Desktop (Qt6 Static Windows x64)
+        working-directory: RePad-Desktop
+        run: |
+          set -euo pipefail
+          cmake \
+            -S . \
+            -B build \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH=/ucrt64/qt6-static
+          ninja -C build
+          strip build/RePadDesktop.exe
+
+      - name: Assemble standalone RePadDesktop-Windows-x64.zip
+        run: |
+          set -euo pipefail
+          PKG_DIR="dist/RePadDesktop-Windows-x64"
+          rm -rf dist
+          mkdir -p "$PKG_DIR/host"
+
+          cp RePad-Desktop/build/RePadDesktop.exe "$PKG_DIR/RePadDesktop.exe"
+
+          # Extract portable Sunshine ZIP into host/
+          SUNSHINE_ZIP="$(find RePad-Host/build -name 'Sunshine*.zip' | head -n 1)"
+          if [ -z "$SUNSHINE_ZIP" ]; then
+            echo "Fallback: manually staging sunshine.exe and assets"
+            cp RePad-Host/build/sunshine.exe "$PKG_DIR/host/"
+            cp -R RePad-Host/build/assets "$PKG_DIR/host/" || true
+            mkdir -p "$PKG_DIR/host/tools"
+            cp RePad-Host/build/tools/*.exe "$PKG_DIR/host/tools/" || true
+          else
+            echo "Extracting $SUNSHINE_ZIP into $PKG_DIR/host"
+            unzip -q "$SUNSHINE_ZIP" -d "$PKG_DIR/_tmp_host"
+            # Handle whether ZIP contains a top-level folder or flat files
+            if [ -f "$PKG_DIR/_tmp_host/sunshine.exe" ]; then
+              mv "$PKG_DIR/_tmp_host/"* "$PKG_DIR/host/"
+            else
+              SUBDIR="$(find "$PKG_DIR/_tmp_host" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+              mv "$SUBDIR/"* "$PKG_DIR/host/"
+            fi
+            rm -rf "$PKG_DIR/_tmp_host"
+          fi
+
+          # Copy any non-system MSYS2 runtime DLLs if RePadDesktop.exe or host/sunshine.exe references them
+          copy_ucrt_dlls() {
+            local bin="$1"
+            local outdir="$2"
+            echo "=== ldd $bin ==="
+            ldd "$bin" || true
+            ldd "$bin" | awk '/=>[[:space:]]+\/ucrt64\/bin\// {print $3}' | while IFS= read -r dll; do
+              [ -f "$dll" ] && cp -u "$dll" "$outdir/"
+            done
+          }
+
+          copy_ucrt_dlls "$PKG_DIR/RePadDesktop.exe" "$PKG_DIR"
+          copy_ucrt_dlls "$PKG_DIR/host/sunshine.exe" "$PKG_DIR/host"
+
+          cat > "$PKG_DIR/使用说明.txt" << 'EOF'
+          RePad Desktop (Windows x64 独立绿色版)
+          ====================================
+
+          1. 将整个文件夹解压到任意目录（例如 D:\RePadDesktop）。
+          2. 插入 CH9329F 硬件外设（免驱即插即用；未插外设时也会自动使用软件键鼠输入）。
+          3. 双击运行 RePadDesktop.exe：
+             - Windows 防火墙弹窗请点击「允许访问（专用网络/局域网）」。
+             - 软件会自动启动内置串流主机并显示本机局域网 IP、4 位预设 PIN 码与二维码。
+          4. 在 iPhone 上打开 RePad App，点击「扫码快速配对 / 连接」对准电脑二维码即可直连。
+          EOF
+
+          (cd dist && zip -r -9 "RePadDesktop-Windows-x64.zip" "RePadDesktop-Windows-x64")
+          ls -lh dist/RePadDesktop-Windows-x64.zip
+
+      - name: Upload Windows Portable Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: RePadDesktop-Windows-x64
+          path: dist/RePadDesktop-Windows-x64.zip
+          retention-days: 30

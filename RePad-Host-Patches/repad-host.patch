@@ -1,0 +1,307 @@
+diff --git a/cmake/compile_definitions/common.cmake b/cmake/compile_definitions/common.cmake
+index 0433191..1abba87 100644
+--- a/cmake/compile_definitions/common.cmake
++++ b/cmake/compile_definitions/common.cmake
+@@ -72,7 +72,9 @@ CPMGetPackage(libvirtualhid)
+ list(APPEND SUNSHINE_EXTERNAL_LIBRARIES libvirtualhid::libvirtualhid)
+ list(APPEND PLATFORM_TARGET_FILES
+         "${CMAKE_SOURCE_DIR}/src/platform/virtualhid_input.h"
+-        "${CMAKE_SOURCE_DIR}/src/platform/virtualhid_input.cpp")
++        "${CMAKE_SOURCE_DIR}/src/platform/virtualhid_input.cpp"
++        "${CMAKE_SOURCE_DIR}/src/platform/ch9329_backend.h"
++        "${CMAKE_SOURCE_DIR}/src/platform/ch9329_backend.cpp")
+ 
+ # build libevdev before the libvirtualhid target when using the ExternalProject fallback
+ if(EXTERNAL_PROJECT_LIBEVDEV_USED AND TARGET libvirtualhid)
+diff --git a/cmake/targets/common.cmake b/cmake/targets/common.cmake
+index 1d3cbef..eefd3c9 100644
+--- a/cmake/targets/common.cmake
++++ b/cmake/targets/common.cmake
+@@ -7,6 +7,9 @@ else()
+     add_executable(sunshine ${SUNSHINE_TARGET_FILES})
+ endif()
+ target_include_directories(sunshine BEFORE PRIVATE "${CMAKE_SOURCE_DIR}")
++if(OPENSSL_INCLUDE_DIR)
++    target_include_directories(sunshine SYSTEM BEFORE PRIVATE "${OPENSSL_INCLUDE_DIR}")
++endif()
+ 
+ foreach(dep ${SUNSHINE_TARGET_DEPENDENCIES})
+     add_dependencies(sunshine ${dep})  # compile these before sunshine
+diff --git a/src/input.cpp b/src/input.cpp
+index 2f98504..80d99e5 100644
+--- a/src/input.cpp
++++ b/src/input.cpp
+@@ -33,6 +33,7 @@ extern "C" {
+ #include "globals.h"
+ #include "input.h"
+ #include "logging.h"
++#include "platform/ch9329_backend.h"
+ #include "platform/common.h"
+ #include "platform/virtualhid_input.h"
+ #include "thread_pool.h"
+@@ -2400,6 +2401,7 @@ namespace input {
+   void reset_input_state(const std::shared_ptr<input_t> &input) {
+     reset_mouse_buttons();
+     reset_keyboard_keys();
++    platf::ch9329::release_all();
+     reset_gamepads(input);
+   }
+ 
+@@ -2464,6 +2466,7 @@ namespace input {
+         state.inputs.swap(inputs);
+       }
+       destroy_gamepads(inputs);
++      platf::ch9329::shutdown();
+       platf_input.reset();
+     }
+   };
+@@ -2473,6 +2476,7 @@ namespace input {
+    */
+   [[nodiscard]] std::unique_ptr<platf::deinit_t> init() {
+     platf_input = platf::input();
++    (void) platf::ch9329::is_active();
+ 
+     return std::make_unique<deinit_t>();
+   }
+diff --git a/src/nvhttp.cpp b/src/nvhttp.cpp
+index 6847e70..43dd49f 100644
+--- a/src/nvhttp.cpp
++++ b/src/nvhttp.cpp
+@@ -214,6 +214,101 @@ namespace nvhttp {
+   std::string last_verified_client_cert;  ///< Last client certificate accepted by the TLS verify callback.  // NOSONAR(cpp:S5421): intentionally mutable global
+   std::string last_verified_client_name;  ///< Friendly name of last client certificate accepted by the TLS verify callback. // NOSONAR(cpp:S5421): intentionally mutable global
+ 
++  namespace {
++
++    struct repad_preset_pin_cfg_t {
++      bool enabled = false;
++      std::string pin;
++    };
++
++    struct repad_preset_pin_guard_t {
++      std::mutex mutex;
++      std::string last_pin;
++      int unverified_attempts = 0;
++      std::chrono::steady_clock::time_point lock_until {};
++    };
++
++    repad_preset_pin_guard_t &repad_pin_guard() {
++      static repad_preset_pin_guard_t guard;
++      return guard;
++    }
++
++    repad_preset_pin_cfg_t load_repad_preset_pin() {
++      repad_preset_pin_cfg_t cfg;
++      if (const char *pin_file = std::getenv("REPAD_PRESET_PIN_FILE"); pin_file && *pin_file) {
++        try {
++          std::ifstream ifs {pin_file};
++          if (ifs.good()) {
++            pt::ptree doc;
++            pt::read_json(ifs, doc);
++            cfg.enabled = doc.get<bool>("enabled", false);
++            cfg.pin = doc.get<std::string>("pin", "");
++          }
++        } catch (const std::exception &e) {
++          BOOST_LOG(warning) << "[RePad Pair] Failed to read REPAD_PRESET_PIN_FILE: "sv << e.what();
++        }
++        return cfg;
++      }
++
++      if (const char *env_pin = std::getenv("REPAD_PRESET_PIN"); env_pin && *env_pin) {
++        cfg.enabled = true;
++        cfg.pin = env_pin;
++      }
++      return cfg;
++    }
++
++    enum class repad_pin_check_e {
++      DISABLED,
++      ALLOWED,
++      LOCKED,
++    };
++
++    repad_pin_check_e acquire_repad_preset_pin(std::string &out_pin, int &retry_after_sec) {
++      constexpr int MAX_FAILED_ATTEMPTS = 5;
++      constexpr auto LOCK_DURATION = std::chrono::seconds(60);
++
++      const auto cfg = load_repad_preset_pin();
++      if (!cfg.enabled || !is_valid_pairing_pin(cfg.pin)) {
++        return repad_pin_check_e::DISABLED;
++      }
++
++      auto &guard = repad_pin_guard();
++      std::scoped_lock lock {guard.mutex};
++      const auto now = std::chrono::steady_clock::now();
++
++      if (guard.last_pin != cfg.pin) {
++        guard.last_pin = cfg.pin;
++        guard.unverified_attempts = 0;
++        guard.lock_until = {};
++      }
++
++      if (now < guard.lock_until) {
++        retry_after_sec = static_cast<int>(std::chrono::duration_cast<std::chrono::seconds>(guard.lock_until - now).count()) + 1;
++        return repad_pin_check_e::LOCKED;
++      }
++
++      if (guard.unverified_attempts >= MAX_FAILED_ATTEMPTS) {
++        guard.lock_until = now + LOCK_DURATION;
++        guard.unverified_attempts = 0;
++        retry_after_sec = static_cast<int>(LOCK_DURATION.count());
++        BOOST_LOG(warning) << "[RePad Pair] 5 unverified preset PIN attempts; locking preset PIN for 60s"sv;
++        return repad_pin_check_e::LOCKED;
++      }
++
++      ++guard.unverified_attempts;
++      out_pin = cfg.pin;
++      return repad_pin_check_e::ALLOWED;
++    }
++
++    void reset_repad_preset_pin_attempts() {
++      auto &guard = repad_pin_guard();
++      std::scoped_lock lock {guard.mutex};
++      guard.unverified_attempts = 0;
++      guard.lock_until = {};
++    }
++
++  }  // namespace
++
+   /**
+    * @brief Case-insensitive map used for HTTP headers and query parameters.
+    */
+@@ -913,6 +1008,15 @@ namespace nvhttp {
+       paired = !add_authorized_client(client.name, std::move(client.cert)).empty();
+     }
+ 
++    if (sess.used_preset_pin) {
++      if (paired) {
++        reset_repad_preset_pin_attempts();
++        BOOST_LOG(info) << "[RePad Pair] Preset PIN pairing succeeded for client: "sv << client.name;
++      } else {
++        BOOST_LOG(warning) << "[RePad Pair] Preset PIN verification failed from "sv << sess.async_insert_pin.address;
++      }
++    }
++
+     tree.put("root.paired", paired ? 1 : 0);
+     tree.put("root.<xmlattr>.status_code", 200);
+     complete_pairing(sess, paired);
+@@ -1050,6 +1154,41 @@ namespace nvhttp {
+     }
+ 
+     if (!pin_stdin) {
++      std::string preset_pin;
++      int retry_after_sec = 0;
++      const auto preset_status = acquire_repad_preset_pin(preset_pin, retry_after_sec);
++      if (preset_status == repad_pin_check_e::LOCKED) {
++        std::scoped_lock lock {map_id_sess_mutex()};
++        map_id_sess.erase(unique_id);
++        tree.put("root.paired", 0);
++        tree.put("root.<xmlattr>.status_code", 429);
++        tree.put("root.<xmlattr>.status_message", std::format("PIN locked due to failed attempts, retry in {}s", retry_after_sec));
++        return false;
++      }
++      if (preset_status == repad_pin_check_e::ALLOWED) {
++        std::scoped_lock lock {map_id_sess_mutex()};
++        expire_pair_sessions_unlocked(std::chrono::steady_clock::now());
++        const auto sess_it = map_id_sess.find(unique_id);
++        if (sess_it == map_id_sess.end() || sess_it->second.async_insert_pin.id != pairing_id) {
++          tree.put("root.paired", 0);
++          tree.put("root.<xmlattr>.status_code", 408);
++          tree.put("root.<xmlattr>.status_message", "Pairing session expired");
++          return false;
++        }
++        sess_it->second.async_insert_pin.response = {};
++        sess_it->second.used_preset_pin = true;
++        const auto &dev_name = sess_it->second.async_insert_pin.device_name;
++        sess_it->second.client.name = is_valid_pairing_name(dev_name) ? dev_name : "RePad Mobile"s;
++        getservercert(sess_it->second, tree, preset_pin);
++        if (sess_it->second.failed) {
++          map_id_sess.erase(sess_it);
++        } else {
++          BOOST_LOG(info) << "[RePad Pair] Auto-approved getservercert via preset PIN for "sv << sess_it->second.client.name
++                          << " ("sv << sess_it->second.async_insert_pin.address << ")"sv;
++        }
++        return false;
++      }
++
+ #if defined SUNSHINE_TRAY && SUNSHINE_TRAY >= 1
+       system_tray::update_tray_require_pin();
+ #endif
+diff --git a/src/nvhttp.h b/src/nvhttp.h
+index ac82f62..3730476 100644
+--- a/src/nvhttp.h
++++ b/src/nvhttp.h
+@@ -163,6 +163,7 @@ namespace nvhttp {
+      */
+     PAIR_PHASE last_phase = PAIR_PHASE::NONE;
+     bool failed = false;  ///< Whether protocol validation failed and the session must be removed.
++    bool used_preset_pin = false;  ///< Whether this session was approved via RePad preset PIN.
+   };
+ 
+   /**
+diff --git a/src/platform/virtualhid_input.cpp b/src/platform/virtualhid_input.cpp
+index 854c796..bd17772 100644
+--- a/src/platform/virtualhid_input.cpp
++++ b/src/platform/virtualhid_input.cpp
+@@ -22,6 +22,7 @@
+ #include <lizardbyte/common/env.h>
+ 
+ // local includes
++#include "ch9329_backend.h"
+ #include "src/config.h"
+ #include "src/logging.h"
+ #include "virtualhid_input.h"
+@@ -1182,22 +1183,42 @@ namespace platf {
+ #endif
+ 
+   void move_mouse(input_t &input, int deltaX, int deltaY) {
++    if (ch9329::is_active()) {
++      ch9329::move_mouse(deltaX, deltaY);
++      return;
++    }
+     virtualhid::move_mouse(virtualhid::get_input_context(input), deltaX, deltaY);
+   }
+ 
+   void move_mouse(input_t &input, const touch_port_t &touch_port, int deltaX, int deltaY) {
++    if (ch9329::is_active()) {
++      ch9329::move_mouse(deltaX, deltaY);
++      return;
++    }
+     virtualhid::move_mouse(virtualhid::get_input_context(input), touch_port, deltaX, deltaY);
+   }
+ 
+   void abs_mouse(input_t &input, const touch_port_t &touch_port, float x, float y) {
++    if (ch9329::is_active()) {
++      ch9329::abs_mouse(touch_port, x, y);
++      return;
++    }
+     virtualhid::abs_mouse(virtualhid::get_input_context(input), touch_port, x, y);
+   }
+ 
+   void button_mouse(input_t &input, int button, bool release) {
++    if (ch9329::is_active()) {
++      ch9329::button_mouse(button, release);
++      return;
++    }
+     virtualhid::button_mouse(virtualhid::get_input_context(input), button, release);
+   }
+ 
+   void scroll(input_t &input, int high_res_distance) {
++    if (ch9329::is_active()) {
++      ch9329::scroll(high_res_distance);
++      return;
++    }
+     virtualhid::scroll(virtualhid::get_input_context(input), high_res_distance);
+   }
+ 
+@@ -1206,6 +1227,10 @@ namespace platf {
+   }
+ 
+   void keyboard_update(input_t &input, uint16_t modcode, bool release, uint8_t flags, bool extended) {
++    if (ch9329::is_active()) {
++      ch9329::keyboard_update(modcode, release, flags, extended);
++      return;
++    }
+     virtualhid::keyboard_update(virtualhid::get_input_context(input), modcode, release, flags, extended);
+   }
+ 

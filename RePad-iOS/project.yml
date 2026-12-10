@@ -1,0 +1,82 @@
+name: RePad
+options:
+  bundleIdPrefix: com.repad
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+packages:
+  OpenSSL-Package:
+    url: https://github.com/krzyzanowskim/OpenSSL-Package.git
+    from: "3.6.5000"
+
+targets:
+  RePad:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    info:
+      path: Info.plist
+    sources:
+      - path: Sources
+      - path: ThirdParty/moonlight-common-c/src
+        compilerFlags:
+          - -Wno-shorten-64-to-32
+          - -Wno-deprecated-declarations
+          - -Wno-unused-parameter
+      - path: ThirdParty/moonlight-common-c/enet
+        includes:
+          - "*.c"
+          - "include/**/*.h"
+        excludes:
+          - "win32.c"
+        compilerFlags:
+          - -Wno-shorten-64-to-32
+          - -Wno-deprecated-declarations
+          - -Wno-unused-parameter
+      - path: ThirdParty/moonlight-common-c/nanors/rs.c
+        compilerFlags:
+          - -Wno-shorten-64-to-32
+      - path: ThirdParty/moonlight-common-c/nanors/deps/obl/oblas_common.c
+        compilerFlags:
+          - -Wno-shorten-64-to-32
+      - path: ThirdParty/moonlight-common-c/nanors/deps/obl/oblas_lite.c
+        compilerFlags:
+          - -Wno-shorten-64-to-32
+    dependencies:
+      - package: OpenSSL-Package
+        product: OpenSSL
+      - sdk: VideoToolbox.framework
+      - sdk: CoreMedia.framework
+      - sdk: CoreVideo.framework
+      - sdk: Metal.framework
+      - sdk: MetalKit.framework
+      - sdk: Security.framework
+      - sdk: Network.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.repad.ios
+        SWIFT_VERSION: "5.0"
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Bridging/RePad-Bridging-Header.h
+        CODE_SIGN_STYLE: Automatic
+        HEADER_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(PROJECT_DIR)/ThirdParty/moonlight-common-c/src"
+          - "$(PROJECT_DIR)/ThirdParty/moonlight-common-c/enet/include"
+          - "$(PROJECT_DIR)/ThirdParty/moonlight-common-c/nanors"
+          - "$(PROJECT_DIR)/ThirdParty/moonlight-common-c/nanors/deps"
+          - "$(PROJECT_DIR)/ThirdParty/moonlight-common-c/nanors/deps/obl"
+        GCC_PREPROCESSOR_DEFINITIONS:
+          - "$(inherited)"
+          - "HAS_FCNTL=1"
+          - "HAS_IOCTL=1"
+          - "HAS_POLL=1"
+          - "HAS_GETADDRINFO=1"
+          - "HAS_GETNAMEINFO=1"
+          - "HAS_INET_PTON=1"
+          - "HAS_INET_NTOP=1"
+          - "HAS_MSGHDR_FLAGS=1"
+          - "HAS_SOCKLEN_T=1"
+          - "LC_DEBUG=1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO

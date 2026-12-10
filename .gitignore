@@ -1,0 +1,20 @@
+# macOS / OS metadata
+.DS_Store
+*.swp
+*~
+
+# Upstream Sunshine clone (tracked via RePad-Host-Patches/ for clean, fast pushes)
+RePad-Host/
+
+# Build & distribution artifacts
+RePad-Desktop/build/
+RePad-Desktop/dist/
+RePad-iOS/.build/
+RePad-iOS/build/
+**/xcuserdata/
+**/DerivedData/
+*.xcresult
+*.dmg
+*.zip
+__pycache__/
+*.pyc
