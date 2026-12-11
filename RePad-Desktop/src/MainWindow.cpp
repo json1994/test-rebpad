@@ -411,19 +411,39 @@ void MainWindow::applyDarkTheme() {
 }
 
 QIcon MainWindow::createAppIcon(bool running) const {
+    // Direction B minimalist bold gamepad glyph for sharp 16-32px menu bar / system tray clarity
     QPixmap pm(64, 64);
     pm.fill(Qt::transparent);
     QPainter p(&pm);
     p.setRenderHint(QPainter::Antialiasing, true);
+
+    const QColor fg = running ? QColor(QStringLiteral("#4AF2A1")) : QColor(QStringLiteral("#8B949E"));
+    const QColor bg(QStringLiteral("#080E1A"));
+
+    // Rounded square dark plate
     p.setPen(Qt::NoPen);
-    p.setBrush(running ? QColor(QStringLiteral("#2EA043")) : QColor(QStringLiteral("#6E7681")));
-    p.drawRoundedRect(4, 4, 56, 56, 14, 14);
-    p.setPen(Qt::white);
-    QFont f = p.font();
-    f.setBold(true);
-    f.setPointSize(28);
-    p.setFont(f);
-    p.drawText(pm.rect(), Qt::AlignCenter, QStringLiteral("R"));
+    p.setBrush(bg);
+    p.drawRoundedRect(2, 2, 60, 60, 14, 14);
+
+    // Subtle chamfered back screen card
+    p.setBrush(running ? QColor(QStringLiteral("#1E4E68")) : QColor(QStringLiteral("#2D333B")));
+    p.drawRoundedRect(18, 13, 36, 24, 6, 6);
+
+    // Bold pill gamepad outline
+    p.setBrush(bg);
+    p.setPen(QPen(fg, 4.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.drawRoundedRect(10, 20, 42, 26, 13, 13);
+
+    // Chunky D-pad "+" on left
+    p.setPen(Qt::NoPen);
+    p.setBrush(fg);
+    p.drawRoundedRect(QRectF(17.0, 30.5, 11.0, 5.0), 2.0, 2.0);
+    p.drawRoundedRect(QRectF(20.0, 27.5, 5.0, 11.0), 2.0, 2.0);
+
+    // 2 bold diagonal action dots on right
+    p.drawEllipse(QPointF(38, 36), 3.3, 3.3);
+    p.drawEllipse(QPointF(44, 30), 3.3, 3.3);
+
     return QIcon(pm);
 }
 

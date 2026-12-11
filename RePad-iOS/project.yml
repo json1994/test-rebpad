@@ -15,10 +15,27 @@ targets:
     type: application
     platform: iOS
     deploymentTarget: "16.0"
+    scheme: {}
     info:
       path: Info.plist
+      properties:
+        CFBundleDisplayName: RePad
+        LSApplicationCategoryType: public.app-category.games
+        LSSupportsGameMode: true
+        UIRequiresFullScreen: true
+        UILaunchScreen: {}
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+          NSAllowsLocalNetworking: true
+        NSCameraUsageDescription: "RePad 需要使用相机扫描 RePad Desktop 桌面端的快速配对二维码。"
+        NSLocalNetworkUsageDescription: "RePad 需要访问局域网以连接 Sunshine 电脑主机进行低延迟串流与控制。"
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
     sources:
       - path: Sources
+      - path: Resources
       - path: ThirdParty/moonlight-common-c/src
         compilerFlags:
           - -Wno-shorten-64-to-32
@@ -56,6 +73,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.repad.ios
+        DEVELOPMENT_TEAM: 5LXJ5ZMYCS
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_VERSION: "5.0"
         SWIFT_OBJC_BRIDGING_HEADER: Sources/Bridging/RePad-Bridging-Header.h
         CODE_SIGN_STYLE: Automatic

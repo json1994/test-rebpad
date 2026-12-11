@@ -43,6 +43,7 @@
 		967061129980577AC5893857 /* ControlStream.c in Sources */ = {isa = PBXBuildFile; fileRef = A4FDC52F01E3002964CB8C5B /* ControlStream.c */; settings = {COMPILER_FLAGS = "-Wno-shorten-64-to-32 -Wno-deprecated-declarations -Wno-unused-parameter"; }; };
 		9DA3B2EC73424E6A39F97D38 /* HostConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2774489A51D37A2DF30CBA8E /* HostConnectView.swift */; };
 		A3D64FF3ED25C4B465CF929F /* ClientIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20A9E7EB48AB319672A84DA8 /* ClientIdentity.swift */; };
+		A9DF775F3D4C817EB43FAD7D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F892D3234E1E068E1AAD6D30 /* Assets.xcassets */; };
 		BABDE60B2BDEFE4E53E82015 /* InputStream.c in Sources */ = {isa = PBXBuildFile; fileRef = B55DC2CFD53C042252EEE06B /* InputStream.c */; settings = {COMPILER_FLAGS = "-Wno-shorten-64-to-32 -Wno-deprecated-declarations -Wno-unused-parameter"; }; };
 		BB777FEAC137472342C78083 /* RtspParser.c in Sources */ = {isa = PBXBuildFile; fileRef = 4DEDA072BD4AD0FD8A82699B /* RtspParser.c */; settings = {COMPILER_FLAGS = "-Wno-shorten-64-to-32 -Wno-deprecated-declarations -Wno-unused-parameter"; }; };
 		C64C0242200296489D7C93D1 /* Misc.c in Sources */ = {isa = PBXBuildFile; fileRef = DAA130FE5F3E20887C623E12 /* Misc.c */; settings = {COMPILER_FLAGS = "-Wno-shorten-64-to-32 -Wno-deprecated-declarations -Wno-unused-parameter"; }; };
@@ -115,7 +116,7 @@
 		A12459814FA8038252F13486 /* ByteBuffer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ByteBuffer.h; sourceTree = "<group>"; };
 		A4FDC52F01E3002964CB8C5B /* ControlStream.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = ControlStream.c; sourceTree = "<group>"; };
 		A6E583C3A381D360A4A65086 /* VideoStream.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = VideoStream.c; sourceTree = "<group>"; };
-		A8D6610358D7C749B28E2412 /* RePad.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RePad.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A8D6610358D7C749B28E2412 /* RePad.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = RePad.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		ACE33BAFE6216E7AFA93B903 /* VideoToolboxDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoToolboxDecoder.swift; sourceTree = "<group>"; };
 		AFA3D269B0B8D80D8BC3E323 /* PlatformThreads.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PlatformThreads.h; sourceTree = "<group>"; };
 		B55DC2CFD53C042252EEE06B /* InputStream.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = InputStream.c; sourceTree = "<group>"; };
@@ -138,6 +139,7 @@
 		EBB18472843BFF2B936C1A0F /* VideoFormats.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = VideoFormats.c; sourceTree = "<group>"; };
 		F41C01F0C69975C4A2E58BED /* win32.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = win32.h; sourceTree = "<group>"; };
 		F7F10CFA64FB8DE4A2CEED86 /* CoreMedia.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMedia.framework; path = System/Library/Frameworks/CoreMedia.framework; sourceTree = SDKROOT; };
+		F892D3234E1E068E1AAD6D30 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		FA1AEE7F1E21A4901D1E80AF /* MoonlightBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MoonlightBridge.m; sourceTree = "<group>"; };
 		FF88F0BC4F52E6ECC40A8BAF /* packet.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = packet.c; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -250,11 +252,20 @@
 		8682C3BC159E661D5B3CEB3F = {
 			isa = PBXGroup;
 			children = (
+				900310D212493D4DE5A45F41 /* Resources */,
 				709E7BA876C4B14C9E85ED5E /* Sources */,
 				B5F0754431696CF46600EECC /* ThirdParty */,
 				79D2F3276F5E5B7C225B521E /* Frameworks */,
 				F612D79E69B7E9C1411662C4 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		900310D212493D4DE5A45F41 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				F892D3234E1E068E1AAD6D30 /* Assets.xcassets */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 		A370C08EC5B98D2B71A43E21 /* src */ = {
@@ -389,6 +400,7 @@
 			buildConfigurationList = 1EC91E317F20490BE6B1208D /* Build configuration list for PBXNativeTarget "RePad" */;
 			buildPhases = (
 				49AE40612039797E9E9EFF3E /* Sources */,
+				C3BD32C4828098AA0157CBF9 /* Resources */,
 				3DA592057721C5C8A4379EB3 /* Frameworks */,
 			);
 			buildRules = (
@@ -413,6 +425,7 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					F7DD7CA5D9B3480B0257C64E = {
+						DevelopmentTeam = 5LXJ5ZMYCS;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -438,6 +451,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C3BD32C4828098AA0157CBF9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A9DF775F3D4C817EB43FAD7D /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		49AE40612039797E9E9EFF3E /* Sources */ = {
