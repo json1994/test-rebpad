@@ -14,7 +14,7 @@ struct StreamSessionConfig {
 
 /// Fullscreen landscape game-mode streaming controller hosting MetalVideoRenderer,
 /// StreamTouchView, edge-gesture deferral, idle-timer lock, and a collapsible floating menu pill.
-final class StreamViewController: UIViewController, MoonlightBridgeDelegate {
+final class StreamViewController: UIViewController, MoonlightBridgeDelegate, GameOverlayViewDelegate {
     private let config: StreamSessionConfig
     private let onDismiss: () -> Void
 
@@ -22,15 +22,20 @@ final class StreamViewController: UIViewController, MoonlightBridgeDelegate {
     private var renderer: MetalVideoRenderer?
     private var decoder: VideoToolboxDecoder?
     private let touchView = StreamTouchView()
+    private let gameOverlay = GameOverlayView(profile: GameLayoutStore.shared.activeProfile)
 
     // Collapsible floating game-mode toolbar
     private let menuContainer = UIStackView()
     private let togglePillButton = UIButton(type: .system)
     private let expandedBar = UIStackView()
     private let statusLabel = UILabel()
+    private let overlayToggleButton = UIButton(type: .system)
+    private let editLayoutButton = UIButton(type: .system)
+    private let layoutSettingsButton = UIButton(type: .system)
     private let modeButton = UIButton(type: .system)
     private let keyboardButton = UIButton(type: .system)
     private var isMenuExpanded = false
+    private var isCleanedUp = false
 
     private var statsTimer: Timer?
     private let statsLock = NSLock()
@@ -78,7 +83,7 @@ final class StreamViewController: UIViewController, MoonlightBridgeDelegate {
             ])
         }
 
-        // 2. Touch Control Layer
+        // 2. Touch Control Layer (direct touch / trackpad underneath game overlay)
         touchView.translatesAutoresizingMaskIntoConstraints = false
         touchView.bridge = bridge
         touchView.videoResolution = CGSize(width: config.width, height: config.height)
@@ -91,6 +96,19 @@ final class StreamViewController: UIViewController, MoonlightBridgeDelegate {
             touchView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             touchView.topAnchor.constraint(equalTo: view.topAnchor),
             touchView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+        ])
+
+        // 2.5. Game Overlay Layer (joystick + 4-slot rotary skill dial + custom keys)
+        gameOverlay.translatesAutoresizingMaskIntoConstraints = false
+        gameOverlay.attachBridge(bridge)
+        gameOverlay.delegate = self
+        gameOverlay.isHidden = !GameLayoutStore.shared.overlayEnabled
+        view.addSubview(gameOverlay)
+        NSLayoutConstraint.activate([
+            gameOverlay.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            gameOverlay.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            gameOverlay.topAnchor.constraint(equalTo: view.topAnchor),
+            gameOverlay.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
 
         // 3. Collapsible Game-Mode Floating Menu
@@ -153,7 +171,9 @@ final class StreamViewController: UIViewController, MoonlightBridgeDelegate {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        cleanupSession()
+        if isBeingDismissed || isMovingFromParent {
+            cleanupSession()
+        }
     }
 
     deinit {
@@ -162,8 +182,11 @@ final class StreamViewController: UIViewController, MoonlightBridgeDelegate {
     }
 
     private func cleanupSession() {
+        guard !isCleanedUp else { return }
+        isCleanedUp = true
         statsTimer?.invalidate()
         statsTimer = nil
+        gameOverlay.releaseAllActiveInputs()
         touchView.releaseAllActiveInputs()
         bridge.stopStream()
         decoder?.reset()
@@ -174,6 +197,7 @@ final class StreamViewController: UIViewController, MoonlightBridgeDelegate {
     }
 
     @objc private func handleWillResignActive() {
+        gameOverlay.releaseAllActiveInputs()
         touchView.releaseAllActiveInputs()
     }
 
@@ -207,21 +231,19 @@ final class StreamViewController: UIViewController, MoonlightBridgeDelegate {
         statusLabel.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
         statusLabel.textColor = .lightGray
 
+        configureButton(overlayToggleButton, title: GameLayoutStore.shared.overlayEnabled ? "键位:开" : "键位:关", action: #selector(toggleGameOverlay))
+        configureButton(editLayoutButton, title: "编辑", action: #selector(toggleEditLayout))
+        configureButton(layoutSettingsButton, title: "配置", action: #selector(openLayoutSettings))
         configureButton(modeButton, title: "直触", action: #selector(toggleMode))
         configureButton(keyboardButton, title: "键盘", action: #selector(toggleKeyboard))
-
-        let escBtn = UIButton(type: .system)
-        configureButton(escBtn, title: "Esc", action: #selector(tapEsc))
-
-        let enterBtn = UIButton(type: .system)
-        configureButton(enterBtn, title: "Enter", action: #selector(tapEnter))
 
         let closeBtn = UIButton(type: .system)
         configureButton(closeBtn, title: "断开", action: #selector(disconnectTapped), tint: .systemRed)
 
-        [statusLabel, modeButton, keyboardButton, escBtn, enterBtn, closeBtn].forEach {
+        [statusLabel, overlayToggleButton, editLayoutButton, layoutSettingsButton, modeButton, keyboardButton, closeBtn].forEach {
             expandedBar.addArrangedSubview($0)
         }
+        refreshOverlayToolbarState()
 
         menuContainer.addArrangedSubview(togglePillButton)
         menuContainer.addArrangedSubview(expandedBar)
@@ -249,6 +271,133 @@ final class StreamViewController: UIViewController, MoonlightBridgeDelegate {
             self.expandedBar.isHidden = !self.isMenuExpanded
             self.menuContainer.layoutIfNeeded()
         }
+    }
+
+    @objc private func toggleGameOverlay() {
+        let next = !GameLayoutStore.shared.overlayEnabled
+        GameLayoutStore.shared.overlayEnabled = next
+        if !next {
+            gameOverlay.releaseAllActiveInputs()
+            gameOverlay.isEditMode = false
+        }
+        gameOverlay.isHidden = !next
+        refreshOverlayToolbarState()
+    }
+
+    @objc private func toggleEditLayout() {
+        if !GameLayoutStore.shared.overlayEnabled {
+            GameLayoutStore.shared.overlayEnabled = true
+            gameOverlay.isHidden = false
+        }
+        gameOverlay.isEditMode.toggle()
+        refreshOverlayToolbarState()
+    }
+
+    @objc private func openLayoutSettings() {
+        gameOverlay.releaseAllActiveInputs()
+        let store = GameLayoutStore.shared
+        let sheet = LayoutSettingsSheet(
+            profile: store.activeProfile,
+            allProfiles: store.profiles,
+            onSelectProfile: { [weak self] id in
+                store.selectProfile(id: id)
+                self?.gameOverlay.profile = store.activeProfile
+            },
+            onCreateProfile: { [weak self] name in
+                let created = store.createNewProfile(named: name)
+                self?.gameOverlay.profile = created
+                return created
+            },
+            onResetDefault: { [weak self] in
+                store.resetActiveProfileToDefault()
+                let reset = store.activeProfile
+                self?.gameOverlay.profile = reset
+                return reset
+            },
+            onSave: { [weak self] updated in
+                store.updateActiveProfile(updated)
+                self?.gameOverlay.profile = updated
+                self?.dismiss(animated: true)
+            },
+            onClose: { [weak self] in
+                self?.dismiss(animated: true)
+            }
+        )
+        let host = UIHostingController(rootView: sheet)
+        host.modalPresentationStyle = .formSheet
+        present(host, animated: true)
+    }
+
+    private func refreshOverlayToolbarState() {
+        let on = GameLayoutStore.shared.overlayEnabled
+        overlayToggleButton.setTitle(on ? "键位:开" : "键位:关", for: .normal)
+        overlayToggleButton.setTitleColor(on ? UIColor(hex: "#4AF2A1") : .lightGray, for: .normal)
+        let editing = gameOverlay.isEditMode
+        editLayoutButton.setTitle(editing ? "完成" : "编辑", for: .normal)
+        editLayoutButton.setTitleColor(editing ? UIColor(hex: "#4AF2A1") : .white, for: .normal)
+        editLayoutButton.backgroundColor = editing
+            ? UIColor(hex: "#4AF2A1", alpha: 0.25)
+            : UIColor.white.withAlphaComponent(0.16)
+    }
+
+    // MARK: - GameOverlayViewDelegate
+
+    func gameOverlayDidSelectSlotForEdit(_ target: SlotTargetRef) {
+        let profile = GameLayoutStore.shared.activeProfile
+        let (title, currentSlot): (String, CustomKeySlot) = {
+            switch target {
+            case .centerMain:
+                return ("中心主攻键", profile.centerMain)
+            case .bottomSub(let idx):
+                return ("横排副键 \(idx + 1)", profile.bottomSubKeys[idx])
+            case .leftAux(let idx):
+                return ("左侧预留槽 \(idx + 1)", profile.leftAuxKeys[idx])
+            case .topLeft(let idx):
+                return ("左上快捷槽 \(idx + 1)", profile.topLeftKeys[idx])
+            case .topRight(let idx):
+                return ("右上快捷槽 \(idx + 1)", profile.topRightKeys[idx])
+            case .dialSlot(let pIdx, let sIdx):
+                let pageName = profile.dial.pages[pIdx].name
+                return ("\(pageName) · 槽 \(sIdx + 1)", profile.dial.pages[pIdx].slots[sIdx])
+            }
+        }()
+
+        let sheet = SlotEditorSheet(
+            slotTitleContext: title,
+            slot: currentSlot,
+            onSave: { [weak self] updatedSlot in
+                var next = GameLayoutStore.shared.activeProfile
+                switch target {
+                case .centerMain:
+                    next.centerMain = updatedSlot
+                case .bottomSub(let idx):
+                    if idx < next.bottomSubKeys.count { next.bottomSubKeys[idx] = updatedSlot }
+                case .leftAux(let idx):
+                    if idx < next.leftAuxKeys.count { next.leftAuxKeys[idx] = updatedSlot }
+                case .topLeft(let idx):
+                    if idx < next.topLeftKeys.count { next.topLeftKeys[idx] = updatedSlot }
+                case .topRight(let idx):
+                    if idx < next.topRightKeys.count { next.topRightKeys[idx] = updatedSlot }
+                case .dialSlot(let pIdx, let sIdx):
+                    if pIdx < next.dial.pages.count && sIdx < next.dial.pages[pIdx].slots.count {
+                        next.dial.pages[pIdx].slots[sIdx] = updatedSlot
+                    }
+                }
+                GameLayoutStore.shared.updateActiveProfile(next)
+                self?.gameOverlay.profile = next
+                self?.dismiss(animated: true)
+            },
+            onCancel: { [weak self] in
+                self?.dismiss(animated: true)
+            }
+        )
+        let host = UIHostingController(rootView: sheet)
+        host.modalPresentationStyle = .formSheet
+        present(host, animated: true)
+    }
+
+    func gameOverlayDidRequestSettings() {
+        openLayoutSettings()
     }
 
     @objc private func toggleMode() {

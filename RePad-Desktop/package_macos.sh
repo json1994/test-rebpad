@@ -183,20 +183,26 @@ codesign --verify --deep --strict "$EMBEDDED_SUNSHINE"
 codesign --verify --deep --strict "$APP_OUT"
 echo "   OK: Code signatures valid."
 
-echo "==> Building DMG installer: $DMG_OUT"
+echo "==> Staging DMG folder: $STAGE_DIR"
 ditto "$APP_OUT" "$STAGE_DIR/RePadDesktop.app"
 ln -s /Applications "$STAGE_DIR/Applications"
-hdiutil create \
-  -volname "RePad Desktop" \
-  -srcfolder "$STAGE_DIR" \
-  -ov \
-  -format UDZO \
-  "$DMG_OUT"
 
-rm -rf "$STAGE_DIR"
+if [ "${SKIP_DMG:-0}" != "1" ]; then
+  echo "==> Building DMG installer: $DMG_OUT"
+  hdiutil create \
+    -volname "RePad Desktop" \
+    -srcfolder "$STAGE_DIR" \
+    -ov \
+    -format UDZO \
+    "$DMG_OUT"
 
-echo ""
-echo "Packaging complete!"
-echo "  App: $APP_OUT"
-echo "  DMG: $DMG_OUT"
-du -sh "$APP_OUT" "$DMG_OUT"
+  rm -rf "$STAGE_DIR"
+
+  echo ""
+  echo "Packaging complete!"
+  echo "  App: $APP_OUT"
+  echo "  DMG: $DMG_OUT"
+  du -sh "$APP_OUT" "$DMG_OUT"
+else
+  echo "App bundle ready at $APP_OUT (SKIP_DMG=1; staged at $STAGE_DIR)"
+fi

@@ -11,6 +11,7 @@
 		036B3656C6EFABBDC184DDC0 /* peer.c in Sources */ = {isa = PBXBuildFile; fileRef = DDB16D0691FF8B2A0B0071DB /* peer.c */; settings = {COMPILER_FLAGS = "-Wno-shorten-64-to-32 -Wno-deprecated-declarations -Wno-unused-parameter"; }; };
 		052F8B56C753BF4763831E8C /* VideoStream.c in Sources */ = {isa = PBXBuildFile; fileRef = A6E583C3A381D360A4A65086 /* VideoStream.c */; settings = {COMPILER_FLAGS = "-Wno-shorten-64-to-32 -Wno-deprecated-declarations -Wno-unused-parameter"; }; };
 		08290D0314B3D5E2C1011716 /* CoreMedia.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F7F10CFA64FB8DE4A2CEED86 /* CoreMedia.framework */; };
+		2285141823DC2376A7662030 /* GameLayoutEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1F5E4DD1DDCC6529D143385 /* GameLayoutEditorView.swift */; };
 		27804BB466B521CAEAAA3F20 /* CoreVideo.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DA1BA265E412DE7361D11ABF /* CoreVideo.framework */; };
 		39AC5EEBE2C0479446212814 /* Platform.c in Sources */ = {isa = PBXBuildFile; fileRef = 703CB6D31C0A0F22B8264C78 /* Platform.c */; settings = {COMPILER_FLAGS = "-Wno-shorten-64-to-32 -Wno-deprecated-declarations -Wno-unused-parameter"; }; };
 		3AFD6ADE67AAF8E2CB6AE787 /* list.c in Sources */ = {isa = PBXBuildFile; fileRef = 7E2A16B21849E214C41AFEC6 /* list.c */; settings = {COMPILER_FLAGS = "-Wno-shorten-64-to-32 -Wno-deprecated-declarations -Wno-unused-parameter"; }; };
@@ -41,9 +42,11 @@
 		91CB5A267BA680E715F8FC33 /* PlatformCrypto.c in Sources */ = {isa = PBXBuildFile; fileRef = 700C216D0667921F2BE900B3 /* PlatformCrypto.c */; settings = {COMPILER_FLAGS = "-Wno-shorten-64-to-32 -Wno-deprecated-declarations -Wno-unused-parameter"; }; };
 		93BD6215B6D8632E1A22D209 /* ConnectionTester.c in Sources */ = {isa = PBXBuildFile; fileRef = CEAFC5FE6B9FD25E9AC6BC14 /* ConnectionTester.c */; settings = {COMPILER_FLAGS = "-Wno-shorten-64-to-32 -Wno-deprecated-declarations -Wno-unused-parameter"; }; };
 		967061129980577AC5893857 /* ControlStream.c in Sources */ = {isa = PBXBuildFile; fileRef = A4FDC52F01E3002964CB8C5B /* ControlStream.c */; settings = {COMPILER_FLAGS = "-Wno-shorten-64-to-32 -Wno-deprecated-declarations -Wno-unused-parameter"; }; };
+		969B0CD6D0A3DF6BE8A8561E /* GameOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 916E90C19541E64F2DE251D9 /* GameOverlayView.swift */; };
 		9DA3B2EC73424E6A39F97D38 /* HostConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2774489A51D37A2DF30CBA8E /* HostConnectView.swift */; };
 		A3D64FF3ED25C4B465CF929F /* ClientIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20A9E7EB48AB319672A84DA8 /* ClientIdentity.swift */; };
 		A9DF775F3D4C817EB43FAD7D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F892D3234E1E068E1AAD6D30 /* Assets.xcassets */; };
+		ACBA880EA54E63E0E9840CEE /* InputStateDispatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 447D71EE119B62FC48B0DF83 /* InputStateDispatcher.swift */; };
 		BABDE60B2BDEFE4E53E82015 /* InputStream.c in Sources */ = {isa = PBXBuildFile; fileRef = B55DC2CFD53C042252EEE06B /* InputStream.c */; settings = {COMPILER_FLAGS = "-Wno-shorten-64-to-32 -Wno-deprecated-declarations -Wno-unused-parameter"; }; };
 		BB777FEAC137472342C78083 /* RtspParser.c in Sources */ = {isa = PBXBuildFile; fileRef = 4DEDA072BD4AD0FD8A82699B /* RtspParser.c */; settings = {COMPILER_FLAGS = "-Wno-shorten-64-to-32 -Wno-deprecated-declarations -Wno-unused-parameter"; }; };
 		C64C0242200296489D7C93D1 /* Misc.c in Sources */ = {isa = PBXBuildFile; fileRef = DAA130FE5F3E20887C623E12 /* Misc.c */; settings = {COMPILER_FLAGS = "-Wno-shorten-64-to-32 -Wno-deprecated-declarations -Wno-unused-parameter"; }; };
@@ -56,6 +59,7 @@
 		DAB0FCACC83025FA41FE016F /* MoonlightBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = FA1AEE7F1E21A4901D1E80AF /* MoonlightBridge.m */; };
 		DD685B28E4F977A8E0370EB4 /* PlatformSockets.c in Sources */ = {isa = PBXBuildFile; fileRef = 3053A4BF18CDCC0A018D4A03 /* PlatformSockets.c */; settings = {COMPILER_FLAGS = "-Wno-shorten-64-to-32 -Wno-deprecated-declarations -Wno-unused-parameter"; }; };
 		DE89F3EA149457D5A2F6EE9F /* StreamTouchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9840AD7DFC1CCADD1AA0ED96 /* StreamTouchView.swift */; };
+		EC55158EDB901D56FBF028D4 /* GameLayoutModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F68E639DB4E6E4D3076F52D2 /* GameLayoutModels.swift */; };
 		F65DDAB5A07EBADE4BD4F689 /* StreamViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DF9CB1EDACAC90E99EBC9DA /* StreamViewController.swift */; };
 		FB17076BDEA58FA46A79ADDB /* VideoToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0F7629C7261BC367862CF56F /* VideoToolbox.framework */; };
 		FBFA78749BD6C1C9DC25C22A /* MetalKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 959C2AE30AA10A01F78541FC /* MetalKit.framework */; };
@@ -87,6 +91,7 @@
 		40A394147E79EB5449F01473 /* SdpGenerator.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SdpGenerator.c; sourceTree = "<group>"; };
 		40ADF1DFCB3C01143B23DC56 /* Shaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Shaders.metal; sourceTree = "<group>"; };
 		43ABEDCFD25832903278657C /* callbacks.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = callbacks.c; sourceTree = "<group>"; };
+		447D71EE119B62FC48B0DF83 /* InputStateDispatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputStateDispatcher.swift; sourceTree = "<group>"; };
 		44A22A0AAA681945A34BA646 /* unix.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = unix.h; sourceTree = "<group>"; };
 		44CFCB642FC8BB24C7C0605A /* RtpAudioQueue.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = RtpAudioQueue.c; sourceTree = "<group>"; };
 		4DEDA072BD4AD0FD8A82699B /* RtspParser.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = RtspParser.c; sourceTree = "<group>"; };
@@ -107,6 +112,7 @@
 		8DD8DCE965318F441BA1B59A /* MetalVideoRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalVideoRenderer.swift; sourceTree = "<group>"; };
 		8E0C4E35DF98BB9139408BB2 /* VideoDepacketizer.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = VideoDepacketizer.c; sourceTree = "<group>"; };
 		9148925E9F0E0F2AC6F718F7 /* SimpleStun.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = SimpleStun.c; sourceTree = "<group>"; };
+		916E90C19541E64F2DE251D9 /* GameOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameOverlayView.swift; sourceTree = "<group>"; };
 		92D0B30084A2671F067C1389 /* protocol.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = protocol.c; sourceTree = "<group>"; };
 		959C2AE30AA10A01F78541FC /* MetalKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MetalKit.framework; path = System/Library/Frameworks/MetalKit.framework; sourceTree = SDKROOT; };
 		9632E2AC89851A8F7F082A31 /* RePad-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "RePad-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -137,7 +143,9 @@
 		DDB16D0691FF8B2A0B0071DB /* peer.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = peer.c; sourceTree = "<group>"; };
 		E1C94530FC98044AE01624F4 /* Rtsp.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Rtsp.h; sourceTree = "<group>"; };
 		EBB18472843BFF2B936C1A0F /* VideoFormats.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = VideoFormats.c; sourceTree = "<group>"; };
+		F1F5E4DD1DDCC6529D143385 /* GameLayoutEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameLayoutEditorView.swift; sourceTree = "<group>"; };
 		F41C01F0C69975C4A2E58BED /* win32.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = win32.h; sourceTree = "<group>"; };
+		F68E639DB4E6E4D3076F52D2 /* GameLayoutModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameLayoutModels.swift; sourceTree = "<group>"; };
 		F7F10CFA64FB8DE4A2CEED86 /* CoreMedia.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMedia.framework; path = System/Library/Frameworks/CoreMedia.framework; sourceTree = SDKROOT; };
 		F892D3234E1E068E1AAD6D30 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		FA1AEE7F1E21A4901D1E80AF /* MoonlightBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = MoonlightBridge.m; sourceTree = "<group>"; };
@@ -175,6 +183,10 @@
 		1FDF9F6B4D1D3A3FA102BC41 /* Control */ = {
 			isa = PBXGroup;
 			children = (
+				F1F5E4DD1DDCC6529D143385 /* GameLayoutEditorView.swift */,
+				F68E639DB4E6E4D3076F52D2 /* GameLayoutModels.swift */,
+				916E90C19541E64F2DE251D9 /* GameOverlayView.swift */,
+				447D71EE119B62FC48B0DF83 /* InputStateDispatcher.swift */,
 				9840AD7DFC1CCADD1AA0ED96 /* StreamTouchView.swift */,
 			);
 			path = Control;
@@ -475,7 +487,11 @@
 				93BD6215B6D8632E1A22D209 /* ConnectionTester.c in Sources */,
 				967061129980577AC5893857 /* ControlStream.c in Sources */,
 				682D838D87B12ADA5EF35787 /* FakeCallbacks.c in Sources */,
+				2285141823DC2376A7662030 /* GameLayoutEditorView.swift in Sources */,
+				EC55158EDB901D56FBF028D4 /* GameLayoutModels.swift in Sources */,
+				969B0CD6D0A3DF6BE8A8561E /* GameOverlayView.swift in Sources */,
 				9DA3B2EC73424E6A39F97D38 /* HostConnectView.swift in Sources */,
+				ACBA880EA54E63E0E9840CEE /* InputStateDispatcher.swift in Sources */,
 				BABDE60B2BDEFE4E53E82015 /* InputStream.c in Sources */,
 				76435F1A87F288BC36972E0A /* LinkedBlockingQueue.c in Sources */,
 				02BC8993814C07CFB8F6730E /* MetalVideoRenderer.swift in Sources */,
